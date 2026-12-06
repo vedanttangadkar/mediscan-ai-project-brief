@@ -1,4 +1,4 @@
-import { extractPrescription, OcrNotConfiguredError } from '@/lib/prescriptions/ocr-service'
+import { extractPrescription } from '@/lib/prescriptions/ocr-service'
 import { getPrescriptionFileError } from '@/lib/prescriptions/validation'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
@@ -30,16 +30,7 @@ export async function POST(request: Request) {
       requestVerification: formData.get('requestVerification') === 'true',
     })
     return NextResponse.json(result)
-  } catch (error) {
-    if (error instanceof OcrNotConfiguredError) {
-      return NextResponse.json(
-        {
-          code: 'OCR_NOT_CONFIGURED',
-          message: 'Prescription reading is not available yet. Your file was not saved.',
-        },
-        { status: 503 },
-      )
-    }
+  } catch {
     return NextResponse.json(
       { message: 'We could not read this prescription. Try a clearer photo.' },
       { status: 500 },
