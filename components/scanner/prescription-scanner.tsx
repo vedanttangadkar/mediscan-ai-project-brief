@@ -3,7 +3,7 @@
 import { AlertTriangle, Camera, FileSearch, FileText, Loader2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { EmptyState } from '@/components/common/empty-state'
-import { MedicineResultCard } from '@/components/scanner/medicine-result-card'
+import { MedicineReviewList } from '@/components/scanner/medicine-review-list'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -201,7 +201,10 @@ export function PrescriptionScanner() {
         </h2>
 
         {status === 'ready' && medicines.length > 0 ? (
-          medicines.map((medicine) => <MedicineResultCard key={medicine.id} medicine={medicine} />)
+          <MedicineReviewList
+            key={medicines.map((medicine) => medicine.id).join('|')}
+            medicines={medicines}
+          />
         ) : (
           <EmptyState
             icon={FileSearch}
