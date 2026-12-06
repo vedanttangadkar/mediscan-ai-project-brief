@@ -1,6 +1,7 @@
 import {
   Bell,
   ClipboardList,
+  FolderKanban,
   LayoutDashboard,
   Pill,
   ScanLine,
@@ -19,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard },
   { href: '/scanner', label: 'Scan', icon: ScanLine },
   { href: '/medicines', label: 'Medicines', icon: Pill },
+  { href: '/projects', label: 'Projects', icon: FolderKanban },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/history', label: 'History', icon: ClipboardList },
   { href: '/profile', label: 'Profile', icon: UserRound },
