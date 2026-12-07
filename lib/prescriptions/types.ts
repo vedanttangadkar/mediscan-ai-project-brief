@@ -12,6 +12,8 @@ export type PrescriptionField = (typeof PRESCRIPTION_FIELDS)[number]
 
 export type VerificationStatus = 'not_requested' | 'requested' | 'verified'
 
+export type ConfidenceLevel = 'high' | 'medium' | 'low'
+
 // Null means the prescription does not state the value. It must never be filled in by inference.
 export type ExtractedMedicine = {
   id: string
@@ -23,6 +25,8 @@ export type ExtractedMedicine = {
   duration: string | null
   doctorInstructions: string | null
   ocrConfidence: number | null
+  confidenceLevel: ConfidenceLevel | null
+  sourceLineImage: string | null
   verificationStatus: VerificationStatus
   uncertainFields: PrescriptionField[]
 }

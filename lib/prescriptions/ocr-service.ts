@@ -4,10 +4,12 @@ import {
   PRESCRIPTION_FIELDS,
   type ExtractedMedicine,
   type PrescriptionScanResult,
+  type VerificationStatus,
 } from '@/lib/prescriptions/types'
 
 // Vercel AI Gateway model ID. Gateway auth is supplied by the runtime, so no provider key is read here.
 const PRESCRIPTION_READING_MODEL = 'google/gemini-3.6-flash'
+const OCR_SERVICE_TIMEOUT_MS = 60_000
 
 const nullableText = z.string().nullable()
 
@@ -26,6 +28,16 @@ const prescriptionReadingSchema = z.object({
   medicines: z.array(extractedMedicineSchema),
 })
 
+const ocrServiceMedicineSchema = extractedMedicineSchema.extend({
+  ocrConfidence: z.number().nullable(),
+  confidenceLevel: z.enum(['high', 'medium', 'low']),
+  sourceLineImage: nullableText,
+})
+
+const ocrServiceResponseSchema = z.object({
+  medicines: z.array(ocrServiceMedicineSchema),
+})
+
 const SYSTEM_PROMPT = `You read medical prescriptions for a patient-facing medication tracker.
 
 Rules:
@@ -39,6 +51,63 @@ export async function extractPrescription(
   file: File,
   options: { requestVerification: boolean },
 ): Promise<PrescriptionScanResult> {
+  const verificationStatus: VerificationStatus = options.requestVerification ? 'requested' : 'not_requested'
+
+  const ocrServiceMedicines = await extractWithOcrService(file, verificationStatus)
+  if (ocrServiceMedicines && ocrServiceMedicines.length > 0) {
+    return { medicines: ocrServiceMedicines }
+  }
+
+  return { medicines: await extractWithVisionModel(file, verificationStatus) }
+}
+
+async function extractWithOcrService(
+  file: File,
+  verificationStatus: VerificationStatus,
+): Promise<ExtractedMedicine[] | null> {
+  const serviceUrl = process.env.PRESCRIPTION_OCR_API_URL
+  const apiKey = process.env.PRESCRIPTION_OCR_API_KEY
+  if (!serviceUrl || !apiKey) {
+    return null
+  }
+
+  try {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('request_verification', String(verificationStatus === 'requested'))
+
+    const response = await fetch(`${serviceUrl.replace(/\/$/, '')}/analyze-prescription`, {
+      method: 'POST',
+      headers: { 'X-API-Key': apiKey },
+      body,
+      signal: AbortSignal.timeout(OCR_SERVICE_TIMEOUT_MS),
+    })
+    if (!response.ok) {
+      console.error(`Prescription OCR service returned ${response.status}; using the vision reader instead.`)
+      return null
+    }
+
+    const parsed = ocrServiceResponseSchema.safeParse(await response.json())
+    if (!parsed.success) {
+      console.error('Prescription OCR service returned an unexpected response; using the vision reader instead.')
+      return null
+    }
+
+    return parsed.data.medicines.map((medicine) => ({
+      ...medicine,
+      id: crypto.randomUUID(),
+      verificationStatus,
+    }))
+  } catch {
+    console.error('Prescription OCR service is unreachable; using the vision reader instead.')
+    return null
+  }
+}
+
+async function extractWithVisionModel(
+  file: File,
+  verificationStatus: VerificationStatus,
+): Promise<ExtractedMedicine[]> {
   const fileBytes = new Uint8Array(await file.arrayBuffer())
 
   const { output } = await generateText({
@@ -56,14 +125,12 @@ export async function extractPrescription(
     ],
   })
 
-  const verificationStatus = options.requestVerification ? 'requested' : 'not_requested'
-
-  const medicines: ExtractedMedicine[] = output.medicines.map((medicine) => ({
+  return output.medicines.map((medicine) => ({
     id: crypto.randomUUID(),
     ...medicine,
     ocrConfidence: null,
+    confidenceLevel: null,
+    sourceLineImage: null,
     verificationStatus,
   }))
-
-  return { medicines }
 }

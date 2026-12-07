@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   PRESCRIPTION_FIELDS,
+  type ConfidenceLevel,
   type ExtractedMedicine,
   type PrescriptionField,
   type VerificationStatus,
@@ -24,6 +25,12 @@ const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
   not_requested: 'Not verified by a professional',
   requested: 'Verification requested',
   verified: 'Verified by a professional',
+}
+
+const CONFIDENCE_LABELS: Record<ConfidenceLevel, string> = {
+  high: 'High confidence',
+  medium: 'Needs confirmation',
+  low: 'Low confidence',
 }
 
 const WIDE_FIELDS: PrescriptionField[] = ['doctorInstructions']
@@ -60,6 +67,7 @@ export function MedicineReviewCard({
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-lg">{medicine.medicineName ?? 'Medicine not stated'}</CardTitle>
           <CardDescription>
+            {medicine.confidenceLevel ? `${CONFIDENCE_LABELS[medicine.confidenceLevel]} · ` : null}
             {VERIFICATION_LABELS[medicine.verificationStatus]}
             {confidencePercent === null ? '' : ` · Reading confidence ${confidencePercent}%`}
           </CardDescription>
@@ -97,6 +105,19 @@ export function MedicineReviewCard({
             )
           })}
         </div>
+
+        {medicine.sourceLineImage ? (
+          <figure className="flex flex-col gap-2 rounded-lg border border-border bg-muted p-3">
+            <figcaption className="text-sm text-muted-foreground">
+              Original prescription line. Compare it with the fields above.
+            </figcaption>
+            <img
+              src={medicine.sourceLineImage}
+              alt={`Cropped prescription line for ${medicine.medicineName ?? 'an unnamed medicine'}`}
+              className="max-h-24 w-auto max-w-full object-contain"
+            />
+          </figure>
+        ) : null}
 
         <label className="flex items-start gap-3 rounded-lg border border-border p-4 text-sm text-foreground">
           <input
