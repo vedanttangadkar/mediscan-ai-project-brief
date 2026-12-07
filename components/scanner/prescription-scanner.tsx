@@ -3,7 +3,7 @@
 import { AlertTriangle, Camera, FileSearch, FileText, Loader2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { EmptyState } from '@/components/common/empty-state'
-import { MedicineReviewList } from '@/components/scanner/medicine-review-list'
+import { MedicineReviewList, type ProjectOption } from '@/components/scanner/medicine-review-list'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,7 +19,7 @@ function formatFileSize(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-export function PrescriptionScanner() {
+export function PrescriptionScanner({ projects }: { projects: ProjectOption[] }) {
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -27,6 +27,7 @@ export function PrescriptionScanner() {
   const [status, setStatus] = useState<ScanStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [medicines, setMedicines] = useState<ExtractedMedicine[]>([])
+  const [scannedFileName, setScannedFileName] = useState('')
 
   const previewUrl = useMemo(
     () => (file?.type.startsWith('image/') ? URL.createObjectURL(file) : null),
@@ -65,6 +66,7 @@ export function PrescriptionScanner() {
     setStatus('processing')
     setMessage(null)
     setMedicines([])
+    setScannedFileName(file.name)
 
     const body = new FormData()
     body.append('file', file)
@@ -204,6 +206,8 @@ export function PrescriptionScanner() {
           <MedicineReviewList
             key={medicines.map((medicine) => medicine.id).join('|')}
             medicines={medicines}
+            projects={projects}
+            sourceFileName={scannedFileName}
           />
         ) : (
           <EmptyState
