@@ -37,7 +37,7 @@
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
+  --background: #c8eddb;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -50,7 +50,7 @@
   --muted: #f8fafc;
   --muted-foreground: #475569;
   --accent: #e0f2fe;
-  --accent-foreground: #075985;
+  --accent-foreground: #01080c;
   --destructive: #b91c1c;
   --border: #e2e8f0;
   --input: #cbd5e1;
